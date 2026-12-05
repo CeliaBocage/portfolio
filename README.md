@@ -12,17 +12,23 @@ Le site est structuré autour de plusieurs axes détaillant mon profil :
 
 ### 🎓 **[Formations](navigation/formations.html)**
 Un aperçu de mon parcours académique :
-* **EPITA (2023 - Présent) :** Ingénierie informatique, Algorithmique, Mathématiques, C, C#, Python, SQL.
+* **EPITA (2023 - 2029) :** cycle préparatoire, puis cycle ingénieur en apprentissage, majeure Cybersécurité & Système.
 * **ATU Sligo, Irlande (Jan. - Juin 2025) :** Semestre international axé sur le Game Design et le développement logiciel.
 * **Certifications :** BAFA (Spécialisation scoutisme) et TOEIC/TOEFL.
 
 ### 💼 **[Expériences Professionnelles](navigation/experiences.html)**
 Mes expériences en entreprise :
-* **Stage Data Science - ArtMajeur (4 mois) :** Analyse de données, modélisation (BERT), SQL, Python et visualisation de données.
+* **Apprentissage cybersécurité - HORIBA ABX (sept. 2026 - juil. 2029) :** sécurité du logiciel embarqué de dispositifs médicaux (audits, conformité cryptographique, SBOM).
+* **Stage AI Governance - Weborama (mai - août 2026) :** DB360, une base d'événements alimentée par un agent IA via MCP et mise en production ; encadrement de l'usage de l'IA.
+* **Stage Data Science - ArtMajeur (oct. 2025 - mai 2026) :** analyse de données, embeddings BERT, SQL, Python et tableaux de bord.
 * **Jobs d'été & saisonniers :** Commis de salle (Hôtel Eldorado 4*) et Réceptionniste en pharmacie. Développement de l'autonomie et de l'adaptabilité.
 
 ### 💻 **[Projets Techniques](navigation/projets.html)**
 Présentation détaillée de mes réalisations académiques et personnelles :
+* **DB360 (Node.js/MongoDB) :** journal d'événements horodatés pour expliquer les variations de trafic.
+* **Villa d'Audenge (Next.js) :** site en quatre langues d'une maison de vacances, avec espace propriétaire.
+* **Command-Taker La Cave (Next.js/Prisma) :** prise de commande au bar et bilan des soirées de l'association.
+* **Kōan :** contribution à un agent IA open source d'Anantys.
 * **Logiciel OCR (C) :** Résolution de mots cachés utilisant le Machine Learning et l'analyse d'image.
 * **Jeu Vidéo 3D (Godot/C#) :** Modélisation Blender, scripts C# et gestion de menus dynamiques (JSON).
 * **Application de Cuisine (C#/XAML) :** Gestion de recettes avec base de données SQL et LinQ.
@@ -30,12 +36,12 @@ Présentation détaillée de mes réalisations académiques et personnelles :
 ### 🤝 **[Vie Associative](navigation/vie-associative.html)**
 Mon engagement bénévole :
 * **Staff' Communication EPITA :** Représentation de l'école et encadrement d'événements.
-* **La Cave :** Organisation de dégustations et promotion du terroir français.
+* **La Cave :** Présidence de l'association du terroir de l'EPITA (200 membres), dégustations et prestations traiteur.
 * **Scouts et Guides de France :** Animation et encadrement de jeunes (Responsabilité & Pédagogie).
 
 ### 🚩 **[Passions & Cybersécurité](navigation/passions.html)**
 * **Cybersécurité (Autodidacte) :** Pratique active de CTF et Pentesting sur **TryHackMe**, **HackTheBox**, **RootMe**.
-* **Loisirs :** Photographie, Voyage, Rugby, Œnologie, Surf.
+* **Loisirs :** Photographie, Voyage, Rugby, Œnologie, Surf, Plongée.
 
 ---
 
@@ -63,6 +69,10 @@ Le site existe en anglais sous `/en/…` (`/en`, `/en/navigation/cv`…). Un bou
   Sans option, le script n'écrit rien : il affiche ce qui changerait, et signale les fiches modifiées dans l'admin depuis leur traduction. Ajouter `--write` pour écrire.
 * **Textes modifiables :** sur les pages anglaises, seules les clés préfixées `en.` de `site_content` s'appliquent (par exemple `en.home.role`).
 * **Non traduits :** le CV PDF, les textes des schémas SVG, l'espace admin et les jeux cachés.
+
+## 📰 Flux RSS
+
+Les publications en ligne sont annoncées sur `/rss.xml` (en anglais : `/en/rss.xml`), généré depuis la base par [`api/rss.js`](api/rss.js) : titre, résumé, catégories et date, sans le texte complet. Les brouillons n'y figurent pas. Le flux est mis en cache une heure : une nouvelle publication peut donc tarder à y apparaître. Comme le sitemap, il ne fonctionne qu'avec Vercel.
 
 ## 🚀 Installation & Visualisation
 

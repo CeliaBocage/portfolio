@@ -359,6 +359,7 @@ const posts = [
   ['Retours d\'expérience, réflexions sur la data et l\'IA, et leçons apprises au fil de mes projets et stages.',
     'Lessons learned, thoughts on data and AI, and takeaways from my projects and internships. Most posts were first written in French.'],
   ['Me suivre sur LinkedIn', 'Follow me on LinkedIn'],
+  ['Flux RSS', 'RSS feed'],
   ['&larr; Retour aux publications', '&larr; Back to posts'],
   ['<p class="empty-state">Chargement des publications...</p>', '<p class="empty-state">Loading posts...</p>'],
 ];

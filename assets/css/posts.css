@@ -264,12 +264,17 @@
   font-weight: 600;
   transition: color 0.15s;
   margin-top: 0.25rem;
+  vertical-align: middle;
 }
 
 .linkedin-cta:hover {
   background: transparent;
   color: #005e93;
   text-decoration: underline;
+}
+
+.rss-cta {
+  margin-left: 1.25rem;
 }
 
 /* ===== Back Link ===== */
