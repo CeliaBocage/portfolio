@@ -119,7 +119,7 @@ function renderPostCardHtml(post) {
       ${post.image_url ? `<img src="${escapeHtml(post.image_url)}" alt="" class="post-card-image">` : ''}
       <div class="post-card-body">
         <time class="post-date">${formatPostDate(post.created_at)}</time>
-        <h2 class="post-title">${escapeHtml(post.title)}</h2>
+        <h2 class="post-title"><a href="posts?slug=${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></h2>
         ${post.summary ? `<p class="post-summary">${escapeHtml(post.summary)}</p>` : ''}
       </div>
       ${chips.length ? `<div class="chips-footer">${chips.join('')}</div>` : ''}
@@ -312,6 +312,8 @@ function navigateToPost(slug) {
 
 // Un seul écouteur pour toutes les vignettes, à la place d'un onclick inline.
 document.addEventListener('click', (e) => {
+  // Le titre est un vrai lien (suivi par les moteurs) : le navigateur s'en charge.
+  if (e.target.closest('a')) return;
   const card = e.target.closest('.post-card[data-slug]');
   if (card) navigateToPost(card.dataset.slug);
 });

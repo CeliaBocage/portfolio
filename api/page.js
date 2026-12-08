@@ -47,7 +47,8 @@ async function findPost({ slug }, lang) {
   const db = getDb();
   await ensureI18nColumn(db, 'posts');
   const result = await db.execute({
-    sql: 'SELECT title, summary, image_url, i18n FROM posts WHERE slug = ? AND published = 1',
+    sql: `SELECT title, summary, image_url, created_at, updated_at, i18n
+          FROM posts WHERE slug = ? AND published = 1`,
     args: [slug],
   });
   if (!result.rows[0]) return null;
@@ -56,6 +57,8 @@ async function findPost({ slug }, lang) {
     title: post.title,
     description: post.summary,
     image: post.image_url,
+    published: post.created_at,
+    modified: post.updated_at,
     path: `posts?slug=${encodeURIComponent(slug)}`,
   };
 }
@@ -78,9 +81,40 @@ async function findCard({ page, id }, lang) {
   };
 }
 
+// Coupe à la fin d'un mot, dans la longueur affichée par les moteurs.
+function shorten(text, max = 160) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(' ', max - 1)) || cut.slice(0, max - 1)}…`;
+}
+
+// Données structurées d'un article. « < » est encodé : un titre ne doit pas
+// pouvoir fermer la balise <script>.
+function articleData(content, url, image, lang) {
+  // La base écrit « AAAA-MM-JJ HH:MM:SS » : seul le jour est annoncé.
+  const day = (value) => /^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0];
+  const published = day(content.published);
+  const modified = day(content.modified);
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: plainText(content.title),
+    description: plainText(content.description) || undefined,
+    image,
+    url,
+    mainEntityOfPage: url,
+    inLanguage: lang,
+    datePublished: published,
+    // Une date de publication choisie après coup peut suivre la modification.
+    dateModified: modified > published ? modified : published,
+    author: { '@type': 'Person', name: 'Célia Bocage', url: `${SITE}/` },
+  };
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 function withMeta(html, type, content, lang) {
   const title = escapeHtml(`${plainText(content.title)} – Célia Bocage`);
-  const description = escapeHtml(plainText(content.description).slice(0, 160));
+  const description = escapeHtml(shorten(plainText(content.description)));
   const alternates = {
     fr: escapeHtml(`${SITE}/navigation/${content.path}`),
     en: escapeHtml(`${SITE}/en/navigation/${content.path}`),
@@ -102,12 +136,13 @@ function withMeta(html, type, content, lang) {
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:image" content="${image}">`,
     '<meta name="twitter:card" content="summary_large_image">',
+    type === 'post' && `<script type="application/ld+json">${articleData(content, url, shareImage(content.image), lang)}</script>`,
   ].filter(Boolean).join('\n  ');
 
   // Les balises génériques du fichier sont retirées avant d'ajouter les bonnes.
   return html
     .replace(/[ \t]*<title>[\s\S]*?<\/title>\n?/, '')
-    .replace(/[ \t]*<link rel="(canonical|alternate)"[^>]*>\n?/g, '')
+    .replace(/[ \t]*<link rel="(canonical"|alternate" hreflang)[^>]*>\n?/g, '')
     .replace(/[ \t]*<meta (name="(description|twitter:card)"|property="og:)[^>]*>\n?/g, '')
     // Une fonction : un « $ » dans un titre ne doit pas être interprété.
     .replace('</head>', () => `  ${tags}\n</head>`);
@@ -118,12 +153,17 @@ export default async function handler(req, res) {
   const lang = requestedLang(req.query.lang) || 'fr';
   let html = await readFile(TEMPLATES[lang][type], 'utf8');
   let cache = 'no-store';
+  let status = 200;
 
   try {
     const content = await (type === 'post' ? findPost : findCard)(req.query, lang === 'fr' ? null : lang);
     if (content) {
       html = withMeta(html, type, content, lang);
       cache = 'public, s-maxage=60, stale-while-revalidate=600';
+    } else {
+      // Contenu supprimé ou inconnu : à ne pas indexer comme une vraie page.
+      status = 404;
+      html = html.replace('</head>', '  <meta name="robots" content="noindex">\n</head>');
     }
   } catch (err) {
     // Base injoignable : la page d'origine est servie telle quelle.
@@ -132,5 +172,5 @@ export default async function handler(req, res) {
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', cache);
-  return res.status(200).send(html);
+  return res.status(status).send(html);
 }

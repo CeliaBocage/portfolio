@@ -48,6 +48,22 @@ test('décrit une fiche, avec l\'image du site à la place d\'un SVG', async () 
   assert.match(body, /og-cover\.png/);
 });
 
+test('décrit un article en données structurées, sans fermer la balise', async () => {
+  await db.execute(`INSERT INTO posts (slug, title, content, published, created_at)
+    VALUES ('ld', '&#60;/script> titre', 'x', 1, '2026-07-10 08:00:00')`);
+  const { body } = await render({ type: 'post', slug: 'ld' });
+  const json = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(body)[1];
+  assert.equal(JSON.parse(json).headline, '</script> titre');
+  assert.equal(JSON.parse(json).datePublished, '2026-07-10');
+  assert.match(body, /application\/rss\+xml/);
+});
+
+test('répond 404 sans indexation pour un contenu inconnu', async () => {
+  const res = await render({ type: 'post', slug: 'absent' });
+  assert.equal(res.statusCode, 404);
+  assert.match(res.body, /name="robots" content="noindex"/);
+});
+
 test('ne redirige que les adresses qui désignent un contenu', () => {
   const go = (path) => middleware({ url: `https://www.celiabocage.com${path}` });
   assert.equal(go('/navigation/posts'), undefined);

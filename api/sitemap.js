@@ -29,9 +29,16 @@ async function cardPaths() {
 
 // Les brouillons (published = 0) ne sont jamais annoncés.
 async function postPaths() {
-  const result = await getDb().execute('SELECT slug FROM posts WHERE published = 1 ORDER BY id');
-  return result.rows
-    .map((post) => `/navigation/posts?slug=${encodeURIComponent(post.slug)}`);
+  const result = await getDb().execute(
+    'SELECT slug, created_at, updated_at FROM posts WHERE published = 1 ORDER BY id'
+  );
+  return result.rows.map((post) => ({
+    path: `/navigation/posts?slug=${encodeURIComponent(post.slug)}`,
+    // Le plus récent des deux jours : publication ou modification.
+    lastmod: [post.created_at, post.updated_at]
+      .map((value) => /^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0])
+      .filter(Boolean).sort().pop(),
+  }));
 }
 
 // Adresse anglaise d'une page : /en, /en/navigation/…
@@ -41,13 +48,15 @@ function englishPath(path) {
 
 function renderSitemap(paths) {
   const xml = (path) => `${SITE}${path.replace(/&/g, '&amp;')}`;
-  const urls = paths.flatMap((path) => {
+  const urls = paths.flatMap((entry) => {
+    const { path, lastmod } = typeof entry === 'string' ? { path: entry } : entry;
+    const date = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
     const versions = { fr: path, en: englishPath(path) };
     const links = Object.entries(versions)
       .map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${xml(href)}"/>`)
       .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${xml(path)}"/>`)
       .join('');
-    return Object.values(versions).map((href) => `  <url><loc>${xml(href)}</loc>${links}</url>`);
+    return Object.values(versions).map((href) => `  <url><loc>${xml(href)}</loc>${date}${links}</url>`);
   }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
