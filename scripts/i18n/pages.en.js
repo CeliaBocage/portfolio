@@ -24,6 +24,8 @@ const home = [
   ['Portfolio de Célia Bocage, élève ingénieure EPITA (Cybersécurité &amp; Système) et apprentie cybersécurité chez HORIBA ABX : CV, projets, CTF et publications.',
     'Portfolio of Célia Bocage, EPITA engineering student (Cybersecurity &amp; Systems) and cybersecurity apprentice at HORIBA ABX: CV, projects, CTF and posts.'],
   ['"jobTitle": "Apprentie cybersécurité"', '"jobTitle": "Cybersecurity apprentice"'],
+  ['"description": "Élève ingénieure EPITA (Cybersécurité et Système) et apprentie cybersécurité chez HORIBA ABX."',
+    '"description": "EPITA engineering student (Cybersecurity and Systems) and cybersecurity apprentice at HORIBA ABX."'],
   ['"knowsAbout": ["Cybersécurité", "Pentest", "CTF", "Systèmes", "Data science", "Gouvernance de l\'IA"]',
     '"knowsAbout": ["Cybersecurity", "Pentest", "CTF", "Systems", "Data science", "AI governance"]'],
   ['<li><a href="navigation/projets">Projets</a></li>', '<li><a href="navigation/projets">Projects</a></li>'],

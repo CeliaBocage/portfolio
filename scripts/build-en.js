@@ -68,7 +68,7 @@ function localize(html, page) {
     .replace(/<!DOCTYPE html>\n/i, (doctype) => `${doctype}<!-- Généré par scripts/build-en.js depuis ${page} : ne pas modifier à la main. -->\n`)
     .replace('<meta property="og:locale" content="fr_FR">',
       '<meta property="og:locale" content="en_US">\n    <meta property="og:locale:alternate" content="fr_FR">')
-    .replace('"inLanguage": "fr"', '"inLanguage": "en"')
+    .replaceAll('"inLanguage": "fr"', '"inLanguage": "en"')
     // Adresse canonique et adresse de partage : celles de la version anglaise.
     .replace(/(<link rel="canonical" href=")([^"]+)"/, (m, start, url) => `${start}${englishUrl(url)}"`)
     .replace(/(<meta property="og:url" content=")([^"]+)"/, (m, start, url) => `${start}${englishUrl(url)}"`)

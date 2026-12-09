@@ -72,3 +72,24 @@ test('ne redirige que les adresses qui désignent un contenu', () => {
     'https://www.celiabocage.com/api/page?page=projets&id=3&type=card',
   );
 });
+
+test('écrit le texte d\'une fiche dans la page, sans balise de la base', async () => {
+  const inserted = await db.execute(`INSERT INTO cards (page, title, description, date_range, location)
+    VALUES ('projets', 'OCR', '<h2>Rôle</h2><ul><li>Réseau <b>$&</b></li><li><img src=x onerror=alert(1)>GTK</li></ul>', '2024', 'Paris')`);
+  const { body } = await render({ type: 'card', page: 'projets', id: String(inserted.lastInsertRowid) });
+  assert.match(body, /<h1 class="fiche-title">OCR<\/h1>/);
+  assert.match(body, /<p class="fiche-meta">2024 · Paris<\/p>/);
+  assert.match(body, /<p>Rôle<\/p>\n<p>Réseau \$&amp;<\/p>\n<p>GTK<\/p>/);
+  assert.doesNotMatch(body, /onerror|Chargement/);
+  assert.match(body, /id="fiche-back" href="projets"/);
+});
+
+test('affiche l\'article demandé à la place de la liste', async () => {
+  await db.execute(`INSERT INTO posts (slug, title, content, published)
+    VALUES ('texte', 'Titre <i>du</i> billet', '<p>Premier</p><p>Second &lt;b&gt;</p>', 1)`);
+  const { body } = await render({ type: 'post', slug: 'texte' });
+  assert.match(body, /<div id="post-detail">/);
+  assert.match(body, /<h1 class="post-full-title">Titre du billet<\/h1>/);
+  assert.match(body, /<p>Premier<\/p>\n<p>Second &lt;b&gt;<\/p>/);
+  assert.match(body, /id="posts-grid" style="display: none;">/);
+});

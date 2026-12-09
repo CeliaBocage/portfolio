@@ -3,8 +3,9 @@ import { getDb } from '../lib/db.js';
 import { ensureI18nColumn, localize, requestedLang } from '../lib/i18n.js';
 
 // Rend navigation/posts.html ou navigation/fiche.html avec les balises propres
-// au contenu demandé (voir middleware.js). Le reste de la page est inchangé :
-// le contenu est toujours chargé par le navigateur.
+// au contenu demandé (voir middleware.js), et le texte du contenu déjà écrit
+// dans la page : les moteurs le lisent sans exécuter le JavaScript. Le
+// navigateur le remplace ensuite par la version mise en forme.
 const SITE = 'https://www.celiabocage.com';
 const DEFAULT_IMAGE = `${SITE}/assets/Images/og-cover.png`;
 const TEMPLATES = {
@@ -47,7 +48,7 @@ async function findPost({ slug }, lang) {
   const db = getDb();
   await ensureI18nColumn(db, 'posts');
   const result = await db.execute({
-    sql: `SELECT title, summary, image_url, created_at, updated_at, i18n
+    sql: `SELECT title, summary, content, image_url, created_at, updated_at, i18n
           FROM posts WHERE slug = ? AND published = 1`,
     args: [slug],
   });
@@ -56,6 +57,7 @@ async function findPost({ slug }, lang) {
   return {
     title: post.title,
     description: post.summary,
+    body: post.content,
     image: post.image_url,
     published: post.created_at,
     modified: post.updated_at,
@@ -68,7 +70,8 @@ async function findCard({ page, id }, lang) {
   const db = getDb();
   await ensureI18nColumn(db, 'cards');
   const result = await db.execute({
-    sql: 'SELECT title, description, image_url, i18n FROM cards WHERE page = ? AND id = ?',
+    sql: `SELECT title, description, image_url, date_range, location, i18n
+          FROM cards WHERE page = ? AND id = ?`,
     args: [page, id],
   });
   if (!result.rows[0]) return null;
@@ -76,6 +79,9 @@ async function findCard({ page, id }, lang) {
   return {
     title: card.title,
     description: card.description,
+    body: card.description,
+    meta: [card.date_range, card.location].map(plainText).filter(Boolean).join(' · '),
+    page,
     image: card.image_url,
     path: `fiche?page=${encodeURIComponent(page)}&id=${encodeURIComponent(id)}`,
   };
@@ -148,6 +154,40 @@ function withMeta(html, type, content, lang) {
     .replace('</head>', () => `  ${tags}\n</head>`);
 }
 
+// Paragraphes de texte seul d'un fragment HTML : aucune balise de la base
+// n'est recopiée, seul le texte, échappé.
+function paragraphs(html) {
+  return String(html ?? '')
+    .split(/<\/(?:p|li|h[1-6]|div|blockquote|pre|tr)>|<br\s*\/?>/i)
+    .map(plainText)
+    .filter(Boolean)
+    .map((text) => `<p>${escapeHtml(text)}</p>`)
+    .join('\n');
+}
+
+// Place le texte du contenu là où la page affiche « Chargement… ».
+function withBody(html, type, content) {
+  const title = escapeHtml(plainText(content.title));
+  const body = paragraphs(content.body);
+  if (type === 'post') {
+    const detail = `<h1 class="post-full-title">${title}</h1>\n<div class="post-content">${body}</div>`;
+    return html
+      .replace('<div id="post-detail" style="display: none;">', '<div id="post-detail">')
+      .replace('<div id="post-detail-content"></div>', () => `<div id="post-detail-content">${detail}</div>`)
+      .replace('<div class="card-filters" id="card-filters"></div>',
+        '<div class="card-filters" id="card-filters" style="display: none;"></div>')
+      .replace(/<div class="posts-grid" id="posts-grid">\s*<p class="empty-state">[^<]*<\/p>/,
+        '<div class="posts-grid" id="posts-grid" style="display: none;">');
+  }
+  const meta = content.meta ? `\n<p class="fiche-meta">${escapeHtml(content.meta)}</p>` : '';
+  const card = `<h1 class="fiche-title">${title}</h1>${meta}\n<div class="fiche-content">${body}</div>`;
+  return html
+    // Le lien de retour mène à la rubrique : un lien de plus à suivre.
+    .replace(/(id="fiche-back" href=")[^"]*"/, (match, start) => `${start}${escapeHtml(encodeURIComponent(content.page))}"`)
+    .replace(/(<article class="fiche" id="fiche">)\s*<p class="empty-state">[^<]*<\/p>/,
+      (match, start) => `${start}\n${card}`);
+}
+
 export default async function handler(req, res) {
   const type = req.query.type === 'post' ? 'post' : 'card';
   const lang = requestedLang(req.query.lang) || 'fr';
@@ -158,7 +198,7 @@ export default async function handler(req, res) {
   try {
     const content = await (type === 'post' ? findPost : findCard)(req.query, lang === 'fr' ? null : lang);
     if (content) {
-      html = withMeta(html, type, content, lang);
+      html = withBody(withMeta(html, type, content, lang), type, content);
       cache = 'public, s-maxage=60, stale-while-revalidate=600';
     } else {
       // Contenu supprimé ou inconnu : à ne pas indexer comme une vraie page.
